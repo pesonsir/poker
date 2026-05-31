@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Texas Hold'em</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    font-family: 'Georgia', serif;
+    color: #f0e6d3;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #table {
+    position: relative;
+    width: 860px;
+    height: 500px;
+    background: radial-gradient(ellipse at center, #1a6b3c 0%, #145a32 60%, #0d4025 100%);
+    border-radius: 50%;
+    border: 14px solid #6b3a1f;
+    box-shadow: 0 0 0 6px #4a2810, 0 20px 60px rgba(0,0,0,0.8), inset 0 2px 20px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Pot ── */
+  #pot {
+    position: absolute;
+    top: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 4px 16px;
+    font-size: 13px;
+    color: #f5d87a;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* ── Community cards ── */
+  #community {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Card ── */
+  .card {
+    width: 62px;
+    height: 90px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 4px;
+    box-shadow: 2px 3px 8px rgba(0,0,0,0.5);
+    position: relative;
+    user-select: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .card:hover { transform: translateY(-4px); box-shadow: 2px 8px 16px rgba(0,0,0,0.6); }
+
+  .card .rank-top { font-size: 16px; font-weight: bold; line-height: 1; align-self: flex-start; }
+  .card .suit-mid { font-size: 28px; line-height: 1; }
+  .card .rank-bot { font-size: 16px; font-weight: bold; line-height: 1; align-self: flex-end; transform: rotate(180deg); }
+
+  .card.red { color: #c0392b; }
+  .card.black { color: #1a1a1a; }
+
+  .card.face-down {
+    background: repeating-linear-gradient(
+      45deg,
+      #1a4a9c,
+      #1a4a9c 4px,
+      #1565c0 4px,
+      #1565c0 8px
+    );
+    border: 2px solid #0d3475;
+  }
+  .card.face-down * { display: none; }
+
+  .card.placeholder {
+    background: rgba(255,255,255,0.08);
+    border: 2px dashed rgba(255,255,255,0.2);
+    box-shadow: none;
+  }
+  .card.placeholder:hover { transform: none; }
+
+  /* ── Players ── */
+  .player {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .player .hand { display: flex; gap: 6px; }
+
+  .player-info {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 4px 12px;
+    text-align: center;
+    min-width: 110px;
+  }
+  .player-info .name { font-size: 12px; color: #aad4ff; letter-spacing: 0.5px; }
+  .player-info .chips { font-size: 14px; font-weight: bold; color: #f5d87a; }
+  .player-info .bet {
+    font-size: 11px;
+    color: #7fff7f;
+    min-height: 14px;
+  }
+
+  .player.active .player-info {
+    border-color: #f5d87a;
+    box-shadow: 0 0 12px rgba(245,216,122,0.5);
+  }
+
+  .dealer-chip {
+    position: absolute;
+    width: 22px; height: 22px;
+    background: #f5d87a;
+    color: #1a1a1a;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: bold;
+    border: 2px solid #c8a84b;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    top: -8px; right: -8px;
+  }
+
+  /* Player positions */
+  #p-bottom { bottom: -110px; left: 50%; transform: translateX(-50%); }
+  #p-bottom .hand .card { width: 70px; height: 100px; }
+  #p-bottom .hand .card .rank-top { font-size: 18px; }
+  #p-bottom .hand .card .suit-mid { font-size: 32px; }
+  #p-bottom .hand .card .rank-bot { font-size: 18px; }
+
+  #p-top    { top: -115px; left: 50%; transform: translateX(-50%); }
+  #p-left   { left: -165px; top: 50%; transform: translateY(-50%); }
+  #p-right  { right: -165px; top: 50%; transform: translateY(-50%); }
+  #p-tl     { top: -90px; left: 80px; }
+  #p-tr     { top: -90px; right: 80px; }
+
+  /* ── Controls ── */
+  #controls {
+    margin-top: 130px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    padding: 10px 26px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: filter 0.15s, transform 0.1s;
+  }
+  button:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+
+  #btn-fold   { background: #c0392b; color: #fff; }
+  #btn-check  { background: #2980b9; color: #fff; }
+  #btn-call   { background: #27ae60; color: #fff; }
+  #btn-raise  { background: #e67e22; color: #fff; }
+  #btn-allin  { background: #8e44ad; color: #fff; }
+
+  #raise-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 6px 12px;
+  }
+  #raise-wrap label { font-size: 12px; color: #aaa; }
+  #raise-amount {
+    width: 80px;
+    background: #111;
+    color: #f5d87a;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* ── Message overlay ── */
+  #message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.8);
+    border: 2px solid #f5d87a;
+    border-radius: 14px;
+    padding: 14px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #f5d87a;
+    letter-spacing: 1px;
+    pointer-events: none;
+    display: none;
+    text-align: center;
+    white-space: nowrap;
+    z-index: 10;
+  }
+
+  #phase-label {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+  }
+</style>
+</head>
+<body>
+
+<div id="table">
+  <div id="pot">POT: $0</div>
+
+  <!-- Community cards -->
+  <div id="community">
+    <div class="card placeholder" id="c1"></div>
+    <div class="card placeholder" id="c2"></div>
+    <div class="card placeholder" id="c3"></div>
+    <div class="card placeholder" id="c4"></div>
+    <div class="card placeholder" id="c5"></div>
+  </div>
+
+  <!-- Phase label -->
+  <div id="phase-label">PRE-FLOP</div>
+
+  <!-- Message -->
+  <div id="message"></div>
+
+  <!-- Players -->
+  <div class="player active" id="p-bottom">
+    <div class="hand" id="hand-bottom"></div>
+    <div class="player-info">
+      <div class="dealer-chip">D</div>
+      <div class="name">You</div>
+      <div class="chips" id="chips-bottom">$1,400</div>
+      <div class="bet" id="bet-bottom">Blind $50</div>
+    </div>
+  </div>
+
+  <div class="player" id="p-top">
+    <div class="player-info">
+      <div class="name">Alex</div>
+      <div class="chips" id="chips-top">$2,100</div>
+      <div class="bet" id="bet-top"></div>
+    </div>
+    <div class="hand" id="hand-top"></div>
+  </div>
+
+  <div class="player" id="p-left">
+    <div class="player-info">
+      <div class="name">Sam</div>
+      <div class="chips" id="chips-left">$980</div>
+      <div class="bet" id="bet-left">Raise $200</div>
+    </div>
+    <div class="hand" id="hand-left"></div>
+  </div>
+
+  <div class="player" id="p-right">
+    <div class="player-info">
+      <div class="name">Jordan</div>
+      <div class="chips" id="chips-right">$1,750</div>
+      <div class="bet" id="bet-right"></div>
+    </div>
+    <div class="hand" id="hand-right"></div>
+  </div>
+
+  <div class="player" id="p-tl">
+    <div class="player-info">
+      <div class="name">Riley</div>
+      <div class="chips" id="chips-tl">$620</div>
+      <div class="bet" id="bet-tl">Fold</div>
+    </div>
+    <div class="hand" id="hand-tl"></div>
+  </div>
+
+  <div class="player" id="p-tr">
+    <div class="player-info">
+      <div class="name">Casey</div>
+      <div class="chips" id="chips-tr">$3,200</div>
+      <div class="bet" id="bet-tr">Call $200</div>
+    </div>
+    <div class="hand" id="hand-tr"></div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div id="controls">
+  <button id="btn-fold"  onclick="action('fold')">Fold</button>
+  <button id="btn-check" onclick="action('check')">Check</button>
+  <button id="btn-call"  onclick="action('call')">Call $200</button>
+  <div id="raise-wrap">
+    <label>Raise</label>
+    <input id="raise-amount" type="number" value="400" min="200" step="50">
+  </div>
+  <button id="btn-raise" onclick="action('raise')">Raise</button>
+  <button id="btn-allin" onclick="action('allin')">All-In</button>
+</div>
+
+<script>
+const SUITS = { '♠':'black','♣':'black','♥':'red','♦':'red' };
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUIT_SYMS = ['♠','♣','♥','♦'];
+
+function buildDeck() {
+  const d = [];
+  for (const r of RANKS) for (const s of SUIT_SYMS) d.push({r,s});
+  return d.sort(() => Math.random() - 0.5);
+}
+
+function makeCard(r, s, faceDown = false) {
+  const div = document.createElement('div');
+  div.className = 'card ' + (faceDown ? 'face-down' : SUITS[s]);
+  div.innerHTML = faceDown ? '' : `
+    <span class="rank-top">${r}</span>
+    <span class="suit-mid">${s}</span>
+    <span class="rank-bot">${r}</span>`;
+  return div;
+}
+
+function fillHand(id, cards, faceDown = false) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for (const [r,s] of cards) el.appendChild(makeCard(r, s, faceDown));
+}
+
+let deck, phase, pot, playerChips;
+const phases = ['PRE-FLOP','FLOP','TURN','RIVER','SHOWDOWN'];
+let phaseIdx = 0;
+
+const communityReveal = [0, 3, 4, 5, 5];
+let communityCards = [];
+
+function showMessage(txt, duration = 1800) {
+  const el = document.getElementById('message');
+  el.textContent = txt;
+  el.style.display = 'block';
+  clearTimeout(showMessage._t);
+  showMessage._t = setTimeout(() => el.style.display = 'none', duration);
+}
+
+function deal() {
+  deck = buildDeck();
+  phaseIdx = 0;
+  pot = 250;
+  playerChips = 1400;
+  communityCards = deck.splice(0, 5);
+
+  document.getElementById('pot').textContent = `POT: $${pot.toLocaleString()}`;
+  document.getElementById('phase-label').textContent = phases[phaseIdx];
+  document.getElementById('chips-bottom').textContent = `$${playerChips.toLocaleString()}`;
+  document.getElementById('bet-bottom').textContent = 'Blind $50';
+
+  // Player hand (face up)
+  const ph = deck.splice(0, 2);
+  fillHand('hand-bottom', ph.map(c=>[c.r,c.s]));
+
+  // Opponent hands (face down, 2 each)
+  for (const id of ['hand-top','hand-left','hand-right','hand-tl','hand-tr']) {
+    fillHand(id, Array(2).fill(['X','♠']), true);
+  }
+
+  // Community (all placeholders)
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById('c'+i);
+    el.className = 'card placeholder';
+    el.innerHTML = '';
+  }
+
+  updateControls();
+}
+
+function revealCommunity(count) {
+  for (let i = 0; i < count; i++) {
+    const c = communityCards[i];
+    const el = document.getElementById('c'+(i+1));
+    el.className = 'card ' + SUITS[c.s];
+    el.innerHTML = `
+      <span class="rank-top">${c.r}</span>
+      <span class="suit-mid">${c.s}</span>
+      <span class="rank-bot">${c.r}</span>`;
+  }
+}
+
+function updateControls() {
+  document.getElementById('btn-check').disabled = phaseIdx > 0;
+}
+
+function action(type) {
+  const raise = parseInt(document.getElementById('raise-amount').value) || 400;
+  switch(type) {
+    case 'fold':
+      showMessage('You folded. Better luck next hand!', 2200);
+      setTimeout(deal, 2400);
+      return;
+    case 'check':
+      showMessage('Check ✓');
+      break;
+    case 'call':
+      pot += 200; playerChips -= 200;
+      document.getElementById('pot').textContent = `POT: $${pot.toLocaleString()}`;
+      document.getElementById('chips-bottom').textContent = `$${playerChips.toLocaleString()}`;
+      document.getElementById('bet-bottom').textContent = 'Call $200';
+      showMessage('Called $200');
+      break;
+    case 'raise':
+      pot += raise; playerChips -= raise;
+      document.getElementById('pot').textContent = `POT: $${pot.toLocaleString()}`;
+      document.getElementById('chips-bottom').textContent = `$${playerChips.toLocaleString()}`;
+      document.getElementById('bet-bottom').textContent = `Raise $${raise}`;
+      showMessage(`Raised $${raise}`);
+      break;
+    case 'allin':
+      pot += playerChips;
+      document.getElementById('pot').textContent = `POT: $${pot.toLocaleString()}`;
+      document.getElementById('bet-bottom').textContent = `All-In! $${playerChips}`;
+      playerChips = 0;
+      document.getElementById('chips-bottom').textContent = '$0';
+      showMessage('ALL IN! 🔥', 2000);
+      break;
+  }
+
+  // Advance phase
+  phaseIdx = Math.min(phaseIdx + 1, phases.length - 1);
+  document.getElementById('phase-label').textContent = phases[phaseIdx];
+  revealCommunity(communityReveal[phaseIdx]);
+
+  if (phaseIdx === phases.length - 1) {
+    setTimeout(() => {
+      const win = Math.random() > 0.45;
+      if (win) {
+        playerChips += pot;
+        document.getElementById('chips-bottom').textContent = `$${playerChips.toLocaleString()}`;
+        showMessage(`You win! +$${pot.toLocaleString()} 🏆`, 3000);
+      } else {
+        showMessage('Opponent wins this hand.', 3000);
+      }
+      setTimeout(deal, 3400);
+    }, 800);
+  }
+}
+
+// Init
+deal();
+</script>
+</body>
+</html>
