@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food Log</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f4f1ea;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #2b2b2b;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+  }
+
+  h1 {
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    color: #7a7a7a;
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  #date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 1px solid #e2ddd0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+  }
+
+  #date-nav button {
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: #4a7c59;
+    padding: 4px 10px;
+  }
+
+  #date-label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  #summary {
+    background: #4a7c59;
+    color: #fff;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  #summary .total-cal {
+    font-size: 28px;
+    font-weight: 700;
+  }
+
+  #summary .total-label {
+    font-size: 12px;
+    opacity: 0.85;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  #summary .count {
+    font-size: 13px;
+    opacity: 0.9;
+    text-align: right;
+  }
+
+  form#entry-form {
+    background: #fff;
+    border: 1px solid #e2ddd0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  form#entry-form input,
+  form#entry-form select {
+    border: 1px solid #d8d2c2;
+    border-radius: 6px;
+    padding: 9px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fdfcf9;
+  }
+
+  #entry-name { flex: 2 1 160px; }
+  #entry-calories { flex: 1 1 90px; }
+  #entry-meal { flex: 1 1 110px; }
+
+  form#entry-form button {
+    flex: 1 1 100%;
+    background: #4a7c59;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+
+  form#entry-form button:hover { filter: brightness(1.1); }
+
+  #entries { display: flex; flex-direction: column; gap: 8px; }
+
+  .entry {
+    background: #fff;
+    border: 1px solid #e2ddd0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .entry .info { display: flex; flex-direction: column; }
+  .entry .name { font-size: 14px; font-weight: 600; }
+  .entry .meta { font-size: 12px; color: #8a8a8a; }
+  .entry .calories { font-size: 14px; font-weight: 700; color: #4a7c59; white-space: nowrap; }
+
+  .entry .delete-btn {
+    background: none;
+    border: none;
+    color: #c0392b;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 6px;
+    line-height: 1;
+  }
+  .entry .delete-btn:hover { color: #8e2a1f; }
+
+  #empty-state {
+    text-align: center;
+    color: #a3a094;
+    font-size: 14px;
+    padding: 30px 0;
+  }
+
+  a.back-link {
+    margin-top: 28px;
+    font-size: 13px;
+    color: #7a7a7a;
+    text-decoration: none;
+  }
+  a.back-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<h1>Food Log</h1>
+<div class="subtitle">Track what you eat, one day at a time</div>
+
+<div id="app">
+  <div id="date-nav">
+    <button id="prev-day" aria-label="Previous day">&larr;</button>
+    <span id="date-label"></span>
+    <button id="next-day" aria-label="Next day">&rarr;</button>
+  </div>
+
+  <div id="summary">
+    <div>
+      <div class="total-cal" id="total-calories">0</div>
+      <div class="total-label">calories</div>
+    </div>
+    <div class="count" id="entry-count">0 entries</div>
+  </div>
+
+  <form id="entry-form">
+    <input id="entry-name" type="text" placeholder="Food (e.g. Grilled chicken salad)" required>
+    <input id="entry-calories" type="number" placeholder="Calories" min="0" step="1" required>
+    <select id="entry-meal">
+      <option value="Breakfast">Breakfast</option>
+      <option value="Lunch">Lunch</option>
+      <option value="Dinner">Dinner</option>
+      <option value="Snack">Snack</option>
+    </select>
+    <button type="submit">Add Entry</button>
+  </form>
+
+  <div id="entries"></div>
+  <div id="empty-state" style="display:none;">No entries yet for this day.</div>
+</div>
+
+<a class="back-link" href="index.html">&larr; Back to Poker</a>
+
+<script>
+const STORAGE_KEY = 'foodLogEntries';
+
+function todayKey(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function loadAll() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveAll(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let currentDate = new Date();
+currentDate.setHours(0, 0, 0, 0);
+
+function formatDateLabel(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((date - today) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === -1) return 'Yesterday';
+  if (diffDays === 1) return 'Tomorrow';
+  return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function render() {
+  const key = todayKey(currentDate);
+  const all = loadAll();
+  const entries = all[key] || [];
+
+  document.getElementById('date-label').textContent = formatDateLabel(currentDate);
+
+  const total = entries.reduce((sum, e) => sum + e.calories, 0);
+  document.getElementById('total-calories').textContent = total.toLocaleString();
+  document.getElementById('entry-count').textContent =
+    `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
+
+  const listEl = document.getElementById('entries');
+  const emptyEl = document.getElementById('empty-state');
+  listEl.innerHTML = '';
+
+  if (entries.length === 0) {
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    entries.forEach((entry, idx) => {
+      const div = document.createElement('div');
+      div.className = 'entry';
+      div.innerHTML = `
+        <div class="info">
+          <span class="name">${escapeHtml(entry.name)}</span>
+          <span class="meta">${escapeHtml(entry.meal)}</span>
+        </div>
+        <div class="calories">${entry.calories} cal</div>
+        <button class="delete-btn" aria-label="Delete entry" data-idx="${idx}">&times;</button>
+      `;
+      listEl.appendChild(div);
+    });
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById('entry-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nameInput = document.getElementById('entry-name');
+  const caloriesInput = document.getElementById('entry-calories');
+  const mealInput = document.getElementById('entry-meal');
+
+  const name = nameInput.value.trim();
+  const calories = parseInt(caloriesInput.value, 10);
+  if (!name || isNaN(calories) || calories < 0) return;
+
+  const key = todayKey(currentDate);
+  const all = loadAll();
+  if (!all[key]) all[key] = [];
+  all[key].push({ name, calories, meal: mealInput.value });
+  saveAll(all);
+
+  nameInput.value = '';
+  caloriesInput.value = '';
+  nameInput.focus();
+  render();
+});
+
+document.getElementById('entries').addEventListener('click', (e) => {
+  const btn = e.target.closest('.delete-btn');
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.idx, 10);
+  const key = todayKey(currentDate);
+  const all = loadAll();
+  if (!all[key]) return;
+  all[key].splice(idx, 1);
+  saveAll(all);
+  render();
+});
+
+document.getElementById('prev-day').addEventListener('click', () => {
+  currentDate.setDate(currentDate.getDate() - 1);
+  render();
+});
+
+document.getElementById('next-day').addEventListener('click', () => {
+  currentDate.setDate(currentDate.getDate() + 1);
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
